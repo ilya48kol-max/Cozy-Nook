@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cozy Nook</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+    color:#e9e6f2;min-height:100vh;overflow-x:hidden;
+    background:#05070d;
+  }
+  .hidden{display:none!important}
+
+  /* ================= ФОН: ВИДЕО + ДОЖДЬ ================= */
+  #sceneVideo{
+    position:fixed;inset:0;z-index:0;
+    width:100vw;height:100vh;
+    object-fit:cover;
+    pointer-events:none;
+    filter:brightness(.72) saturate(1.05) contrast(1.05);
+  }
+  #scene{
+    position:fixed;inset:0;z-index:0;pointer-events:none;
+    width:100%;height:100%;
+  }
+  #rainOverlay{
+    position:fixed;inset:0;z-index:1;pointer-events:none;
+    width:100%;height:100%;
+  }
+  .bg-vignette{
+    position:fixed;inset:0;z-index:2;pointer-events:none;
+    background:
+      radial-gradient(ellipse at 50% 45%, transparent 35%, rgba(0,0,0,.55) 100%),
+      linear-gradient(to bottom, rgba(0,0,0,.35), transparent 30%, transparent 75%, rgba(0,0,0,.5));
+  }
+
+  /* ================= ЛОГИН ================= */
+  #loginScreen{
+    position:relative;z-index:3;
+    min-height:100vh;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:24px;
+  }
+
+  .staff-btn{
+    position:fixed;top:28px;right:36px;z-index:6;
+    display:flex;align-items:center;gap:10px;
+    padding:10px 18px 10px 14px;
+    border-radius:999px;
+    background:rgba(10, 14, 24, 0.72);
+    border:1px solid rgba(255, 80, 100, 0.55);
+    box-shadow:0 0 22px rgba(255, 60, 90, 0.3), inset 0 0 18px rgba(60,120,255,.15);
+    color:#e9e6f2;font-size:15px;font-weight:600;cursor:pointer;
+    backdrop-filter:blur(10px);
+    transition:border-color .2s, box-shadow .2s, transform .12s;
+    user-select:none;
+  }
+  .staff-btn:hover{
+    border-color:rgba(255,120,140,.95);
+    box-shadow:0 0 34px rgba(255,60,90,.5), inset 0 0 18px rgba(60,120,255,.2);
+    transform:translateY(-1px);
+  }
+  .staff-btn svg{width:18px;height:18px}
+
+  .logo-wrap{position:relative;text-align:center;margin-bottom:34px}
+  .roof{width:340px;max-width:80vw;height:auto;margin-bottom:-6px;
+    filter:drop-shadow(0 0 18px rgba(80,140,255,.55))}
+  .logo-text{
+    font-size:clamp(44px, 7vw, 86px);font-weight:800;letter-spacing:1px;line-height:1;
+    font-family:'Segoe UI',system-ui,sans-serif;
+  }
+  .logo-text .blue{color:#4b9bff;text-shadow:0 0 22px rgba(60,140,255,.85),0 0 48px rgba(30,90,255,.55)}
+  .logo-text .red{color:#ff4757;text-shadow:0 0 22px rgba(255,60,90,.85),0 0 48px rgba(255,20,60,.55)}
+  .under-swoosh{width:340px;max-width:80vw;height:auto;margin-top:4px;
+    filter:drop-shadow(0 0 12px rgba(120,160,255,.6))}
+
+  .auth-card{
+    width:min(620px, 92vw);
+    background:rgba(8, 12, 22, 0.72);
+    border:1px solid rgba(120, 150, 220, 0.35);
+    border-radius:22px;padding:30px 34px 34px;
+    backdrop-filter:blur(14px);
+    box-shadow:0 0 40px rgba(40, 90, 255, 0.22),0 0 60px rgba(255, 50, 80, 0.10),0 24px 60px rgba(0,0,0,.55);
+    animation:cardIn .6s ease both;
+  }
+  @keyframes cardIn{from{opacity:0;transform:translateY(18px) scale(.98)}to{opacity:1;transform:none}}
+  .auth-title{
+    display:flex;align-items:center;justify-content:center;gap:12px;
+    font-size:clamp(18px, 2.4vw, 24px);font-weight:600;color:#e9e6f2;margin-bottom:22px;
+  }
+  .auth-title svg{width:26px;height:26px}
+
+  .token-field{
+    display:flex;align-items:center;gap:12px;height:60px;padding:0 18px;
+    border-radius:14px;background:rgba(8, 12, 22, 0.7);
+    border:1px solid rgba(255,255,255,0.18);margin-bottom:22px;transition:.2s;
+  }
+  .token-field:focus-within{border-color:rgba(120,170,255,.8);box-shadow:0 0 18px rgba(60,120,255,.3)}
+  .token-field svg{width:22px;height:22px;flex:0 0 auto;opacity:.7}
+  .token-field input{flex:1;background:transparent;border:0;outline:none;color:#fff;font-size:16px}
+  .token-field input::placeholder{color:rgba(200,210,230,.55)}
+
+  .enter-btn{
+    width:100%;height:58px;border:0;border-radius:14px;cursor:pointer;
+    font-size:18px;font-weight:700;color:#fff;
+    background:linear-gradient(90deg, #1e6bff 0%, #7b3cff 45%, #ff334b 100%);
+    box-shadow:0 0 28px rgba(70,110,255,.45),0 0 26px rgba(255,50,80,.35);
+    transition:.2s;
+  }
+  .enter-btn:hover{filter:brightness(1.12);transform:translateY(-1px)}
+
+  #serviceBlock{
+    width:min(620px, 92vw);margin-top:18px;
+    background:rgba(8, 12, 22, 0.85);
+    border:1px solid rgba(255,255,255,0.16);
+    border-radius:20px;padding:22px 26px;
+    backdrop-filter:blur(14px);
+    box-shadow:0 0 34px rgba(40,90,255,.18),0 20px 50px rgba(0,0,0,.5);
+    animation:cardIn .35s ease both;
+  }
+  #serviceBlock .field{margin-bottom:12px}
+  #serviceBlock label{display:block;font-size:12px;color:#9fb0cc;margin-bottom:6px}
+  #serviceBlock input{
+    background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,.16);
+    color:#fff;border-radius:12px;padding:11px 14px;font-size:14px;width:100%;
+  }
+  #serviceBlock input:focus{outline:none;border-color:rgba(120,170,255,.75)}
+  #serviceBlock .primary{
+    width:100%;border:0;border-radius:12px;padding:12px;cursor:pointer;
+    background:linear-gradient(90deg,#1e6bff,#7b3cff,#ff334b);
+    color:#fff;font-weight:700;font-size:14px;transition:.2s;
+  }
+  #serviceBlock .primary:hover{filter:brightness(1.1)}
+  .service-cancel{margin-top:10px;width:100%;background:none;border:0;color:#9a93b5;font-size:13px;cursor:pointer}
+
+  .login-error{margin-top:14px;color:#ff8fa0;font-size:14px;min-height:20px;text-align:center}
+
+  /* ================= ПРИЛОЖЕНИЕ ================= */
+  #app{position:relative;z-index:3;max-width:1200px;margin:0 auto;padding:24px}
+
+  .app-header{
+    display:flex;justify-content:space-between;align-items:center;
+    margin-bottom:20px;flex-wrap:wrap;gap:12px;
+    padding:16px 22px;
+    background:rgba(8,12,22,.68);
+    border:1px solid rgba(120,150,220,.28);
+    border-radius:18px;
+    backdrop-filter:blur(12px);
+    box-shadow:0 0 30px rgba(30,70,180,.18);
+  }
+  .brand{display:flex;align-items:center;gap:12px}
+  .brand .dot{
+    width:14px;height:14px;border-radius:50%;
+    background:linear-gradient(135deg,#4b9bff,#ff4757);
+    box-shadow:0 0 14px rgba(90,140,255,.8);
+  }
+  .brand h1{
+    font-size:24px;font-weight:800;letter-spacing:.5px;
+    background:linear-gradient(90deg,#4b9bff,#b34dff,#ff4757);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  h2{font-size:22px;font-weight:700;letter-spacing:.3px;color:#eaf1ff;
+     text-shadow:0 0 18px rgba(60,120,255,.25)}
+  .muted{color:#a3b0c6;font-size:13px}
+
+  button{
+    cursor:pointer;border:0;border-radius:10px;padding:10px 16px;
+    background:linear-gradient(135deg,#1e6bff,#7b3cff);color:#fff;
+    font-size:14px;font-weight:700;transition:.15s;
+    box-shadow:0 0 18px rgba(60,110,255,.25);
+  }
+  button:hover{filter:brightness(1.12);transform:translateY(-1px)}
+  button.ghost{background:rgba(14,20,34,.9);color:#cfd8ea;border:1px solid #26324d;box-shadow:none}
+  button.danger{background:linear-gradient(135deg,#b93a4b,#ff334b);box-shadow:0 0 16px rgba(255,50,80,.3)}
+  button.small{padding:6px 10px;font-size:12px}
+
+  input,select{
+    background:rgba(8,12,22,.88);border:1px solid #26324d;color:#e9e6f2;
+    border-radius:10px;padding:10px 12px;font-size:14px;width:100%;
+  }
+  input:focus,select:focus{outline:none;border-color:#3f7bff;box-shadow:0 0 14px rgba(60,110,255,.25)}
+
+  .card{
+    background:rgba(8, 13, 24, 0.76);
+    border:1px solid rgba(120,150,220,.25);border-radius:18px;padding:20px;
+    box-shadow:0 0 30px rgba(40,90,255,.10),0 14px 34px rgba(0,0,0,.45);
+    backdrop-filter:blur(12px);
+    animation:cardIn .4s ease both;
+  }
+
+  .status{
+    position:fixed;left:14px;bottom:14px;z-index:50;
+    background:rgba(8,13,24,.88);border:1px solid rgba(120,150,220,.35);
+    border-radius:10px;padding:8px 14px;font-size:12px;color:#7fb0ff;
+    backdrop-filter:blur(6px);
+    box-shadow:0 0 18px rgba(60,110,255,.25);
+  }
+
+  .tabs{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}
+  .tab{
+    background:rgba(14,20,34,.85);border:1px solid #26324d;border-radius:12px;
+    padding:10px 18px;font-size:14px;color:#cfd8ea;cursor:pointer;font-weight:700;
+    transition:.18s;user-select:none;
+  }
+  .tab:hover{border-color:rgba(120,170,255,.6);color:#fff}
+  .tab.active{
+    background:linear-gradient(90deg,#1e6bff,#7b3cff 55%,#ff334b);
+    color:#fff;border-color:transparent;
+    box-shadow:0 0 22px rgba(90,110,255,.45),0 0 18px rgba(255,50,80,.3);
+  }
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:16px}
+  .media{
+    background:rgba(8,13,24,.9);border:1px solid #1f2c47;border-radius:16px;overflow:hidden;
+    position:relative;display:flex;flex-direction:column;transition:.2s;
+    box-shadow:0 8px 22px rgba(0,0,0,.4);
+    cursor:pointer;
+  }
+  .media:hover{border-color:rgba(120,170,255,.6);box-shadow:0 0 22px rgba(60,110,255,.3)}
+  .media img,.media video{
+    width:100%;height:150px;object-fit:cover;display:block;background:#000;
+    pointer-events:none;
+  }
+  .media .star{
+    position:absolute;top:8px;right:8px;width:34px;height:34px;border-radius:50%;
+    background:#00000099;border:0;display:flex;align-items:center;justify-content:center;
+    font-size:17px;color:#8a84a6;cursor:pointer;padding:0;box-shadow:none;
+    z-index:2;
+  }
+  .media .star:hover{transform:scale(1.12);filter:none;color:#ffcf4d}
+  .media .star.on{color:#ffcf4d;background:#ffcf4d22;box-shadow:0 0 14px rgba(255,207,77,.5)}
+  .media .name{padding:9px 12px;font-size:12px;color:#9fb0cc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .media .del{position:absolute;bottom:8px;right:8px;font-size:11px;padding:6px 10px;z-index:2}
+
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:11px 10px;border-bottom:1px solid #1f2c47;text-align:left;vertical-align:middle}
+  th{color:#93a3bf;font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.7px}
+  tr:hover td{background:rgba(60,110,255,.06)}
+  .token-mono{font-family:'JetBrains Mono',Consolas,monospace;color:#7fb0ff;word-break:break-all}
+  .badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:700}
+  .badge.ok{background:#123626;color:#6ee7a0}
+  .badge.exp{background:#3a1620;color:#ff9aa8}
+
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .section-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px}
+
+  /* ================= ПРОСМОТР МЕДИА ================= */
+  #viewer{
+    position:fixed;inset:0;z-index:1000;
+    background:rgba(3, 5, 10, 0.9);
+    backdrop-filter:blur(14px);
+    display:flex;align-items:center;justify-content:center;
+    padding:24px;
+    animation:fadeIn .2s ease both;
+  }
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+  .viewer-stage{
+    position:relative;
+    max-width:min(1100px, 92vw);
+    max-height:86vh;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .viewer-stage img,
+  .viewer-stage video{
+    max-width:100%;
+    max-height:86vh;
+    border-radius:14px;
+    box-shadow:0 0 60px rgba(40,100,255,.35), 0 20px 60px rgba(0,0,0,.7);
+    display:block;
+    background:#000;
+    animation:zoomIn .25s ease both;
+  }
+  @keyframes zoomIn{from{transform:scale(.94);opacity:0}to{transform:scale(1);opacity:1}}
+
+  .viewer-close{
+    position:fixed;top:22px;right:26px;z-index:1002;
+    width:48px;height:48px;border-radius:50%;
+    background:rgba(14,20,34,.9);border:1px solid rgba(255,255,255,.2);
+    color:#fff;font-size:22px;line-height:1;
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;transition:.2s;padding:0;
+    box-shadow:0 0 22px rgba(0,0,0,.5);
+  }
+  .viewer-close:hover{background:rgba(255,50,80,.9);transform:rotate(90deg)}
+
+  .viewer-nav{
+    position:fixed;top:50%;transform:translateY(-50%);
+    z-index:1002;width:52px;height:52px;border-radius:50%;
+    background:rgba(14,20,34,.85);border:1px solid rgba(255,255,255,.18);
+    color:#fff;font-size:24px;
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;transition:.2s;padding:0;
+  }
+  .viewer-nav:hover{background:rgba(60,110,255,.9);box-shadow:0 0 22px rgba(60,110,255,.6)}
+  .viewer-prev{left:24px}
+  .viewer-next{right:24px}
+
+  .viewer-meta{
+    position:fixed;left:0;right:0;bottom:0;z-index:1001;
+    padding:16px 24px;
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+    background:linear-gradient(to top, rgba(3,5,10,.95), transparent);
+  }
+  .viewer-name{font-size:15px;color:#cfd8ea;font-weight:600;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60vw}
+  .viewer-star{
+    background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);
+    border-radius:999px;padding:8px 18px;cursor:pointer;
+    color:#cfd8ea;font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px;
+    box-shadow:none;
+  }
+  .viewer-star.on{color:#ffcf4d;border-color:rgba(255,207,77,.6);box-shadow:0 0 18px rgba(255,207,77,.35)}
+</style>
+</head>
+<body>
+
+<!-- ================= ЖИВОЙ ФОН: ВИДЕО + ДОЖДЬ ================= -->
+<video id="sceneVideo" autoplay muted loop playsinline preload="auto">
+  <source src="bg.mp4" type="video/mp4">
+  <source src="bg.webm" type="video/webm">
+</video>
+
+<!-- Запасной рисованный фон (включается, если видео не загрузилось) -->
+<canvas id="scene"></canvas>
+
+<!-- Капли дождя поверх видео -->
+<canvas id="rainOverlay"></canvas>
+
+<div class="bg-vignette"></div>
+
+<!-- ================= ЛОГИН ================= -->
+<div id="loginScreen">
+  <button class="staff-btn" onclick="toggleService()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#ff8a9a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="3"/>
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+    </svg>
+    Служебный вход
+    <svg viewBox="0 0 24 24" fill="none" stroke="#ff8a9a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px">
+      <path d="M9 6 L15 12 L9 18"/>
+    </svg>
+  </button>
+
+  <div class="logo-wrap">
+    <svg class="roof" viewBox="0 0 420 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="roofGrad" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#2a7bff"/>
+          <stop offset="55%" stop-color="#8a4dff"/>
+          <stop offset="100%" stop-color="#ff334b"/>
+        </linearGradient>
+      </defs>
+      <path d="M30 100 L210 20 L390 100" stroke="url(#roofGrad)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="196" y="46" width="11" height="11" rx="2" fill="#5aa0ff"/>
+      <rect x="213" y="46" width="11" height="11" rx="2" fill="#a970ff"/>
+      <rect x="196" y="63" width="11" height="11" rx="2" fill="#ff6a8a"/>
+      <rect x="213" y="63" width="11" height="11" rx="2" fill="#ff4757"/>
+    </svg>
+
+    <div class="logo-text">
+      <span class="blue">Cozy</span> <span class="red">Nook</span>
+    </div>
+
+    <svg class="under-swoosh" viewBox="0 0 420 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="swooshGrad" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#2a7bff"/>
+          <stop offset="55%" stop-color="#b34dff"/>
+          <stop offset="100%" stop-color="#ff334b"/>
+        </linearGradient>
+      </defs>
+      <path d="M40 30 C 150 6, 270 6, 380 30" stroke="url(#swooshGrad)" stroke-width="6" stroke-linecap="round"/>
+    </svg>
+  </div>
+
+  <div class="auth-card">
+    <div class="auth-title">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#7fb0ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        <path d="M9.5 12.2 L11.2 14 L14.8 10"/>
+      </svg>
+      Авторизация по токену
+    </div>
+
+    <div class="token-field">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#9fb0cc" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="8" cy="15" r="4"/>
+        <path d="M11 12 L21 2"/>
+        <path d="M17 6 L20 9"/>
+        <path d="M14 9 L17 12"/>
+      </svg>
+      <input id="loginToken" placeholder="Введите ваш токен..." autocomplete="off">
+    </div>
+
+    <button class="enter-btn" onclick="loginByToken()">Войти</button>
+  </div>
+
+  <div id="serviceBlock" class="hidden">
+    <div class="field">
+      <label>Почта</label>
+      <input id="loginEmail" type="email" autocomplete="off">
+    </div>
+    <div class="field">
+      <label>Пароль</label>
+      <input id="loginPass" type="password" autocomplete="off">
+    </div>
+    <button class="primary" onclick="loginByOwner()">Войти как сотрудник сайта</button>
+    <button class="service-cancel" onclick="toggleService()">Отмена</button>
+  </div>
+
+  <div id="loginError" class="login-error"></div>
+</div>
+
+<!-- ================= ПРИЛОЖЕНИЕ ================= -->
+<div id="app" class="hidden">
+  <div class="app-header">
+    <div class="brand"><div class="dot"></div><h1>Cozy Nook</h1></div>
+    <button class="ghost small" onclick="logout()">Выйти</button>
+  </div>
+  <div class="tabs" id="tabs"></div>
+  <div id="content"></div>
+</div>
+
+<div id="statusBadge" class="status hidden">Статус: —</div>
+
+<!-- ================= ПРОСМОТР МЕДИА ================= -->
+<div id="viewer" class="hidden">
+  <button class="viewer-close" onclick="closeViewer()" title="Закрыть (Esc)">✕</button>
+  <button class="viewer-nav viewer-prev" onclick="viewerStep(-1)" title="Назад (←)">‹</button>
+  <button class="viewer-nav viewer-next" onclick="viewerStep(1)" title="Вперёд (→)">›</button>
+  <div class="viewer-stage" id="viewerStage"></div>
+  <div class="viewer-meta">
+    <div class="viewer-name" id="viewerName"></div>
+    <button class="viewer-star" id="viewerStar" onclick="toggleViewerFav()">
+      <span id="viewerStarIcon">☆</span> <span id="viewerStarText">В избранное</span>
+    </button>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   СЕКРЕТНЫЕ ДАННЫЕ ВЛАДЕЛЬЦА — ТОЛЬКО В КОДЕ
+   ============================================================ */
+const OWNER_EMAIL = "ilya48kol@gmail.com";
+const OWNER_PASS  = "KOL0910200120032012";
+const OWNER_NAME  = "Владелец";
+
+/* ============================================================
+   ХРАНИЛИЩЕ
+   ============================================================ */
+const DB = {
+  get(k, def){ try{ return JSON.parse(localStorage.getItem(k)) ?? def; }catch{ return def; } },
+  set(k, v){ localStorage.setItem(k, JSON.stringify(v)); }
+};
+const getMedia   = () => DB.get('cn_media', []);
+const saveMedia  = m => DB.set('cn_media', m);
+const getTokens  = () => DB.get('cn_tokens', []);
+const saveTokens = t => DB.set('cn_tokens', t);
+const getUsers   = () => DB.get('cn_users', []);
+const saveUsers  = u => DB.set('cn_users', u);
+
+/* ============================================================
+   СЕССИЯ
+   ============================================================ */
+let session = null;
+
+/* ============================================================
+   ЛОГИН
+   ============================================================ */
+function toggleService(){
+  document.getElementById('serviceBlock').classList.toggle('hidden');
+  document.getElementById('loginError').textContent = '';
+}
+function showError(msg){ document.getElementById('loginError').textContent = msg; }
+
+function loginByOwner(){
+  const email = document.getElementById('loginEmail').value.trim();
+  const pass  = document.getElementById('loginPass').value;
+  if(email === OWNER_EMAIL && pass === OWNER_PASS){
+    session = { role:'owner', name: OWNER_NAME };
+    enterApp();
+  } else showError('Неверная почта или пароль');
+}
+
+function loginByToken(){
+  const tok = document.getElementById('loginToken').value.trim();
+  const tokens = getTokens();
+  const found = tokens.find(t => t.token === tok);
+  if(!found) return showError('Токен не найден');
+  if(found.expiresAt && Date.now() > found.expiresAt)
+    return showError('Срок действия токена истёк');
+  session = {
+    role: found.role === 'admin' ? 'admin' : 'user',
+    name: found.role === 'admin' ? 'Администратор' : 'Пользователь',
+    token: tok
+  };
+  enterApp();
+}
+
+function logout(){
+  closeViewer();
+  session = null;
+  document.getElementById('app').classList.add('hidden');
+  document.getElementById('loginScreen').classList.remove('hidden');
+  document.getElementById('statusBadge').classList.add('hidden');
+  document.getElementById('loginToken').value = '';
+  document.getElementById('loginPass').value = '';
+  document.getElementById('loginEmail').value = '';
+  document.getElementById('serviceBlock').classList.add('hidden');
+}
+
+document.getElementById('loginToken').addEventListener('keydown', e => { if(e.key === 'Enter') loginByToken(); });
+document.getElementById('loginPass').addEventListener('keydown', e => { if(e.key === 'Enter') loginByOwner(); });
+
+/* ============================================================
+   ВХОД В ПРИЛОЖЕНИЕ
+   ============================================================ */
+let currentTab = 'photo';
+
+function enterApp(){
+  document.getElementById('loginScreen').classList.add('hidden');
+  document.getElementById('app').classList.remove('hidden');
+  showError('');
+  const badge = document.getElementById('statusBadge');
+  badge.classList.remove('hidden');
+  badge.textContent = 'Статус: ' + statusLabel(session);
+  buildTabs();
+  renderTab(currentTab);
+}
+
+function statusLabel(s){
+  if(s.role === 'owner') return 'Владелец';
+  if(s.role === 'admin') return 'Администратор';
+  return 'Пользователь обычн. (для токена)';
+}
+
+/* ============================================================
+   ВКЛАДКИ
+   ============================================================ */
+function buildTabs(){
+  const tabs = document.getElementById('tabs');
+  const items = [
+    {id:'photo', label:'Фото'},
+    {id:'video', label:'Видео'},
+    {id:'fav',   label:'Избранное'},
+  ];
+  if(session.role === 'owner'){
+    items.push({id:'tokens', label:'Токены'});
+    items.push({id:'addmedia', label:'Добавить медиа'});
+    items.push({id:'users', label:'Пользователи'});
+  }
+  if(session.role === 'admin'){
+    items.push({id:'addmedia', label:'Добавить медиа'});
+  }
+
+  tabs.innerHTML = '';
+  items.forEach(it => {
+    const b = document.createElement('div');
+    b.className = 'tab' + (currentTab === it.id ? ' active' : '');
+    b.textContent = it.label;
+    b.onclick = () => { currentTab = it.id; buildTabs(); renderTab(it.id); };
+    tabs.appendChild(b);
+  });
+
+  if(!items.some(i => i.id === currentTab)){
+    currentTab = 'photo'; buildTabs(); renderTab('photo');
+  }
+}
+
+function renderTab(id){
+  const c = document.getElementById('content');
+  c.innerHTML = '';
+  if(id === 'photo')    renderMedia(c, 'photo', false);
+  if(id === 'video')    renderMedia(c, 'video', false);
+  if(id === 'fav')      renderMedia(c, null, true);
+  if(id === 'tokens')   renderTokens(c);
+  if(id === 'addmedia') renderAddMedia(c);
+  if(id === 'users')    renderUsers(c);
+}
+
+/* ============================================================
+   МЕДИА
+   ============================================================ */
+function renderMedia(container, type, onlyFav){
+  const all = getMedia();
+  const list = all.filter(m =>
+    (type ? m.type === type : true) &&
+    (onlyFav ? m.favorite : true)
+  );
+
+  const head = document.createElement('div');
+  head.className = 'section-head';
+  head.innerHTML = `<h2>${onlyFav ? 'Избранное' : (type === 'photo' ? 'Фото' : 'Видео')}</h2>
+                    <span class="muted">${list.length} файл(ов)</span>`;
+  container.appendChild(head);
+
+  if(list.length === 0){
+    const empty = document.createElement('div');
+    empty.className = 'card muted';
+    empty.textContent = 'Пока пусто.';
+    container.appendChild(empty);
+    return;
+  }
+
+  const grid = document.createElement('div');
+  grid.className = 'grid';
+  window.__currentList = list;
+
+  list.forEach((m, idx) => {
+    const el = document.createElement('div');
+    el.className = 'media';
+    el.onclick = () => openViewer(idx);
+
+    const star = document.createElement('button');
+    star.className = 'star' + (m.favorite ? ' on' : '');
+    star.textContent = m.favorite ? '★' : '☆';
+    star.title = 'В избранное';
+    star.onclick = (e) => { e.stopPropagation(); toggleFavorite(m.id); };
+    el.appendChild(star);
+
+    if(m.type === 'photo'){
+      const img = document.createElement('img');
+      img.src = m.src; img.loading = 'lazy';
+      el.appendChild(img);
+    } else {
+      const v = document.createElement('video');
+      v.src = m.src; v.muted = true; v.preload = 'metadata';
+      el.appendChild(v);
+    }
+
+    const nm = document.createElement('div');
+    nm.className = 'name';
+    nm.textContent = m.name;
+    el.appendChild(nm);
+
+    if(session.role === 'owner'){
+      const del = document.createElement('button');
+      del.className = 'danger small del';
+      del.textContent = 'Удалить';
+      del.onclick = (e) => {
+        e.stopPropagation();
+        if(!confirm('Удалить этот файл?')) return;
+        saveMedia(all.filter(x => x.id !== m.id));
+        renderTab(currentTab);
+      };
+      el.appendChild(del);
+    }
+
+    grid.appendChild(el);
+  });
+
+  container.appendChild(grid);
+}
+
+/* ============================================================
+   ИЗБРАННОЕ
+   ============================================================ */
+function toggleFavorite(id){
+  const all = getMedia();
+  const item = all.find(x => x.id === id);
+  if(!item) return;
+  item.favorite = !item.favorite;
+  saveMedia(all);
+  if(window.__currentList){
+    const l = window.__currentList.find(x => x.id === id);
+    if(l) l.favorite = item.favorite;
+  }
+  if(!document.getElementById('viewer').classList.contains('hidden')){
+    updateViewerStar(item);
+  }
+  renderTab(currentTab);
+}
+
+/* ============================================================
+   ПРОСМОТРЩИК
+   ============================================================ */
+let viewerIndex = 0;
+
+function openViewer(idx){
+  const list = window.__currentList || [];
+  if(!list[idx]) return;
+  viewerIndex = idx;
+  document.getElementById('viewer').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+  renderViewerItem();
+}
+
+function closeViewer(){
+  const viewer = document.getElementById('viewer');
+  if(!viewer || viewer.classList.contains('hidden')) return;
+  viewer.classList.add('hidden');
+  document.body.style.overflow = '';
+  document.getElementById('viewerStage').innerHTML = '';
+}
+
+function viewerStep(dir){
+  const list = window.__currentList || [];
+  if(!list.length) return;
+  viewerIndex = (viewerIndex + dir + list.length) % list.length;
+  renderViewerItem();
+}
+
+function renderViewerItem(){
+  const list = window.__currentList || [];
+  const m = list[viewerIndex];
+  if(!m) return;
+
+  const stage = document.getElementById('viewerStage');
+  stage.innerHTML = '';
+
+  if(m.type === 'photo'){
+    const img = document.createElement('img');
+    img.src = m.src; img.alt = m.name;
+    stage.appendChild(img);
+  } else {
+    const v = document.createElement('video');
+    v.src = m.src; v.controls = true; v.autoplay = true; v.playsInline = true;
+    stage.appendChild(v);
+  }
+
+  document.getElementById('viewerName').textContent = m.name;
+  updateViewerStar(m);
+
+  const hasMany = list.length > 1;
+  document.querySelector('.viewer-prev').style.display = hasMany ? 'flex' : 'none';
+  document.querySelector('.viewer-next').style.display = hasMany ? 'flex' : 'none';
+}
+
+function updateViewerStar(m){
+  const btn  = document.getElementById('viewerStar');
+  const icon = document.getElementById('viewerStarIcon');
+  const text = document.getElementById('viewerStarText');
+  if(m.favorite){
+    btn.classList.add('on'); icon.textContent = '★'; text.textContent = 'В избранном';
+  } else {
+    btn.classList.remove('on'); icon.textContent = '☆'; text.textContent = 'В избранное';
+  }
+}
+
+function toggleViewerFav(){
+  const list = window.__currentList || [];
+  const m = list[viewerIndex];
+  if(!m) return;
+  toggleFavorite(m.id);
+}
+
+document.getElementById('viewer').addEventListener('click', (e) => {
+  if(e.target.id === 'viewer') closeViewer();
+});
+
+document.addEventListener('keydown', (e) => {
+  const viewer = document.getElementById('viewer');
+  if(viewer.classList.contains('hidden')) return;
+  if(e.key === 'Escape')     closeViewer();
+  if(e.key === 'ArrowLeft')  viewerStep(-1);
+  if(e.key === 'ArrowRight') viewerStep(1);
+});
+
+/* ============================================================
+   ДОБАВИТЬ МЕДИА
+   ============================================================ */
+function renderAddMedia(container){
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.innerHTML = `
+    <h2 style="margin-bottom:14px">Добавить медиа</h2>
+    <div class="row" style="margin-bottom:14px">
+      <input type="file" id="fileInput" accept="image/*,video/*" multiple style="flex:1;min-width:240px">
+    </div>
+    <button onclick="uploadFiles()">Загрузить на сайт</button>
+    <p class="muted" style="margin-top:12px">Фото и видео сохраняются в браузере (localStorage).</p>
+  `;
+  container.appendChild(card);
+}
+
+function uploadFiles(){
+  const input = document.getElementById('fileInput');
+  if(!input.files.length) return alert('Выберите файл(ы)');
+  const files = Array.from(input.files);
+  const media = getMedia();
+  let loaded = 0;
+
+  files.forEach(file => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      media.push({
+        id: Date.now() + '_' + Math.random().toString(36).slice(2,8),
+        type: file.type.startsWith('video') ? 'video' : 'photo',
+        name: file.name,
+        src: reader.result,
+        favorite: false,
+        owner: session.name
+      });
+      loaded++;
+      if(loaded === files.length){
+        try{
+          saveMedia(media);
+          alert('Загружено: ' + files.length);
+          currentTab = files[0].type.startsWith('video') ? 'video' : 'photo';
+          buildTabs(); renderTab(currentTab);
+        }catch(e){
+          alert('Не хватает места в хранилище. Попробуйте файлы поменьше.');
+        }
+      }
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+/* ============================================================
+   ТОКЕНЫ
+   ============================================================ */
+function genToken(len = 24){
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  let s = '';
+  const arr = new Uint32Array(len);
+  crypto.getRandomValues(arr);
+  for(let i = 0; i < len; i++) s += chars[arr[i] % chars.length];
+  return s;
+}
+
+function renderTokens(container){
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.innerHTML = `
+    <h2 style="margin-bottom:16px">Токены</h2>
+    <div class="row" style="margin-bottom:16px">
+      <select id="tokenRole" style="max-width:200px">
+        <option value="user">Пользователь</option>
+        <option value="admin">Администратор</option>
+      </select>
+      <select id="tokenTTL" style="max-width:200px">
+        <option value="0">Бессрочный</option>
+        <option value="1">1 час</option>
+        <option value="24">24 часа</option>
+        <option value="168">7 дней</option>
+        <option value="720">30 дней</option>
+      </select>
+      <button onclick="createToken()">Сгенерировать токен</button>
+    </div>
+    <div id="tokenList"></div>
+  `;
+  container.appendChild(card);
+  renderTokenList();
+}
+
+function createToken(){
+  const role = document.getElementById('tokenRole').value;
+  const ttl  = parseInt(document.getElementById('tokenTTL').value, 10);
+  const token = genToken(24);
+  const tokens = getTokens();
+  tokens.push({
+    token, role, createdAt: Date.now(),
+    expiresAt: ttl > 0 ? Date.now() + ttl * 3600 * 1000 : null
+  });
+  saveTokens(tokens);
+  renderTokenList();
+}
+
+function renderTokenList(){
+  const box = document.getElementById('tokenList');
+  const tokens = getTokens();
+  if(!tokens.length){ box.innerHTML = '<p class="muted">Токенов пока нет.</p>'; return; }
+  let html = `<table><thead><tr>
+    <th>Токен</th><th>Роль</th><th>Статус</th><th>Срок</th><th></th>
+  </tr></thead><tbody>`;
+  tokens.forEach((t, i) => {
+    const expired = t.expiresAt && Date.now() > t.expiresAt;
+    const status = expired ? '<span class="badge exp">Истёк</span>'
+                           : '<span class="badge ok">Активен</span>';
+    const exp = t.expiresAt ? new Date(t.expiresAt).toLocaleString('ru-RU') : 'Бессрочный';
+    html += `<tr>
+      <td class="token-mono">${t.token}</td>
+      <td>${t.role === 'admin' ? 'Администратор' : 'Пользователь'}</td>
+      <td>${status}</td>
+      <td>${exp}</td>
+      <td>
+        <button class="ghost small" onclick="editToken(${i})">Изменить</button>
+        <button class="danger small" onclick="deleteToken(${i})">Удалить</button>
+      </td>
+    </tr>`;
+  });
+  html += '</tbody></table>';
+  box.innerHTML = html;
+}
+
+function editToken(i){
+  const tokens = getTokens();
+  const t = tokens[i];
+  const newTTL = prompt('Срок действия в часах (0 = бессрочный):',
+    t.expiresAt ? Math.max(0, Math.round((t.expiresAt - Date.now()) / 3600000)) : 0);
+  if(newTTL === null) return;
+  const h = parseInt(newTTL, 10);
+  if(isNaN(h) || h < 0) return alert('Некорректное значение');
+  t.expiresAt = h === 0 ? null : Date.now() + h * 3600 * 1000;
+  saveTokens(tokens);
+  renderTokenList();
+}
+
+function deleteToken(i){
+  if(!confirm('Удалить токен?')) return;
+  const tokens = getTokens();
+  tokens.splice(i, 1);
+  saveTokens(tokens);
+  renderTokenList();
+}
+
+/* ============================================================
+   ПОЛЬЗОВАТЕЛИ
+   ============================================================ */
+function renderUsers(container){
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.innerHTML = `
+    <h2 style="margin-bottom:16px">Пользователи</h2>
+    <div class="row" style="margin-bottom:16px">
+      <input id="userName" placeholder="Имя пользователя" style="max-width:240px">
+      <select id="userRole" style="max-width:200px">
+        <option value="admin">Администратор</option>
+        <option value="user">Пользователь</option>
+      </select>
+      <button onclick="addUser()">Добавить</button>
+    </div>
+    <div id="userList"></div>
+    <p class="muted" style="margin-top:14px">
+      Администратор: может добавлять медиа на сайт и просматривать разделы.
+    </p>
+  `;
+  container.appendChild(card);
+  renderUserList();
+}
+
+function addUser(){
+  const name = document.getElementById('userName').value.trim();
+  const role = document.getElementById('userRole').value;
+  if(!name) return alert('Введите имя');
+  const users = getUsers();
+  users.push({ id: Date.now(), name, role });
+  saveUsers(users);
+  renderUserList();
+}
+
+function renderUserList(){
+  const box = document.getElementById('userList');
+  const users = getUsers();
+  if(!users.length){ box.innerHTML = '<p class="muted">Пользователей пока нет.</p>'; return; }
+  let html = `<table><thead><tr><th>Имя</th><th>Должность</th><th></th></tr></thead><tbody>`;
+  users.forEach((u, i) => {
+    html += `<tr>
+      <td>${u.name}</td>
+      <td>${u.role === 'admin' ? 'Администратор' : 'Пользователь'}</td>
+      <td><button class="danger small" onclick="deleteUser(${i})">Удалить</button></td>
+    </tr>`;
+  });
+  html += '</tbody></table>';
+  box.innerHTML = html;
+}
+
+function deleteUser(i){
+  if(!confirm('Удалить пользователя?')) return;
+  const users = getUsers();
+  users.splice(i, 1);
+  saveUsers(users);
+  renderUserList();
+}
+
+/* ============================================================
+   ФОНОВОЕ ВИДЕО + ЗАПАСНОЙ CANVAS + ДОЖДЬ ПОВЕРХ
+   ============================================================ */
+(function initVideoBackdrop(){
+  const video = document.getElementById('sceneVideo');
+  const fallback = document.getElementById('scene');
+  const fctx = fallback.getContext('2d');
+  let fallbackActive = false;
+
+  function showFallback(){
+    if(fallbackActive) return;
+    fallbackActive = true;
+    video.style.display = 'none';
+    fallback.style.display = 'block';
+    runFallbackScene();
+  }
+
+  // Если видео не запустилось/не найдено — включаем рисованный фон
+  video.addEventListener('error', showFallback);
+  video.addEventListener('stalled', () => { /* не критично */ });
+  video.addEventListener('canplaythrough', () => { fallback.style.display = 'none'; });
+  setTimeout(() => {
+    if(video.readyState < 2) showFallback();
+  }, 2500);
+
+  // Пытаемся запустить видео (на случай autoplay-политики)
+  video.play().catch(() => { /* останется на первом кадре или сработает fallback */ });
+
+  /* ---- Рисованный запасной фон (упрощённый) ---- */
+  function runFallbackScene(){
+    let W = 0, H = 0, buildings = [], lights = [], trees = [], lastT = performance.now();
+    const rand = (a,b) => a + Math.random()*(b-a);
+
+    function resize(){
+      W = fallback.width = window.innerWidth;
+      H = fallback.height = window.innerHeight;
+      buildings = []; lights = []; trees = [];
+      const horizon = H * 0.58;
+      let x = -20;
+      while(x < W + 40){
+        const bw = rand(26,70), bh = rand(H*0.08, H*0.30);
+        const top = horizon - bh;
+        buildings.push({x, w:bw, h:bh, top});
+        const cols = Math.max(1, Math.floor(bw/10));
+        const rows = Math.max(1, Math.floor(bh/14));
+        for(let c=0;c<cols;c++) for(let r=0;r<rows;r++){
+          if(Math.random() < 0.42){
+            lights.push({
+              x: x+5+c*10, y: top+8+r*14, w:4, h:5,
+              color: Math.random()<0.75 ? 'rgba(255,214,140,' : 'rgba(180,220,255,',
+              alpha: rand(0.35,0.9)
+            });
+          }
+        }
+        x += bw + rand(4,18);
+      }
+      for(let s=0;s<2;s++){
+        for(let i=0;i<4;i++){
+          trees.push({
+            side:s,
+            x: s===0 ? rand(-30, W*0.22) : rand(W*0.78, W+30),
+            y: H*0.56 + rand(-20,40),
+            scale: rand(0.75,1.25),
+            sway: rand(0.2,0.7)
+          });
+        }
+      }
+    }
+
+    function drawTree(tr, t){
+      const sway = Math.sin(t*0.0008 + tr.x) * tr.sway;
+      fctx.save();
+      fctx.translate(tr.x, tr.y);
+      fctx.rotate(sway*0.02);
+      fctx.scale(tr.scale, tr.scale);
+      fctx.fillStyle = '#050a12';
+      fctx.beginPath();
+      fctx.moveTo(-10,60);
+      fctx.quadraticCurveTo(-18,-60,-22,-180);
+      fctx.lineTo(-8,-180);
+      fctx.quadraticCurveTo(-4,-60,2,60);
+      fctx.closePath(); fctx.fill();
+      fctx.fillStyle = 'rgba(6,14,22,.95)';
+      for(let i=0;i<6;i++){
+        const cx = -10 + Math.cos(i*1.3 + tr.x)*45;
+        const cy = -200 - i*14 + Math.sin(i + tr.x)*15;
+        const r = 55 - i*4;
+        fctx.beginPath(); fctx.arc(cx, cy, r, 0, Math.PI*2); fctx.fill();
+      }
+      fctx.restore();
+    }
+
+    function draw(t){
+      const sky = fctx.createLinearGradient(0,0,0,H*0.7);
+      sky.addColorStop(0,'#0a1020'); sky.addColorStop(0.45,'#142238');
+      sky.addColorStop(0.75,'#1d3350'); sky.addColorStop(1,'#0c1626');
+      fctx.fillStyle = sky; fctx.fillRect(0,0,W,H);
+
+      const horizon = H*0.58;
+      buildings.forEach(b => {
+        fctx.fillStyle = '#0b1422';
+        fctx.fillRect(b.x, b.top, b.w, b.h);
+      });
+      lights.forEach(l => {
+        fctx.fillStyle = l.color + l.alpha + ')';
+        fctx.fillRect(l.x, l.y, l.w, l.h);
+      });
+
+      const groundTop = H*0.63;
+      const gr = fctx.createLinearGradient(0, groundTop, 0, H);
+      gr.addColorStop(0,'#0b1421'); gr.addColorStop(0.45,'#0f1a2b'); gr.addColorStop(1,'#060a12');
+      fctx.fillStyle = gr; fctx.fillRect(0, groundTop, W, H-groundTop);
+
+      trees.forEach(tr => drawTree(tr, t));
+
+      // фонарь
+      const lx = W*0.76, ly = groundTop - 70;
+      fctx.strokeStyle = '#0a1018'; fctx.lineWidth = 4;
+      fctx.beginPath(); fctx.moveTo(lx+30, groundTop+10); fctx.lineTo(lx+30, ly); fctx.lineTo(lx-6, ly); fctx.stroke();
+      const halo = fctx.createRadialGradient(lx-6, ly, 0, lx-6, ly, 160);
+      halo.addColorStop(0,'rgba(255,240,200,.55)');
+      halo.addColorStop(0.25,'rgba(255,220,160,.28)');
+      halo.addColorStop(1,'rgba(255,220,160,0)');
+      fctx.fillStyle = halo;
+      fctx.beginPath(); fctx.arc(lx-6, ly, 160, 0, Math.PI*2); fctx.fill();
+      fctx.fillStyle = 'rgba(255,250,230,.95)';
+      fctx.beginPath(); fctx.arc(lx-6, ly, 6, 0, Math.PI*2); fctx.fill();
+
+      requestAnimationFrame(draw);
+    }
+
+    window.addEventListener('resize', resize);
+    resize();
+    requestAnimationFrame(draw);
+  }
+})();
+
+/* ============================================================
+   КАПЛИ ДОЖДЯ ПОВЕРХ ФОНА (всегда активны)
+   ============================================================ */
+(function initRainOverlay(){
+  const canvas = document.getElementById('rainOverlay');
+  const ctx = canvas.getContext('2d');
+  let W = 0, H = 0, drops = [], ripples = [], lastT = performance.now();
+  const rand = (a,b) => a + Math.random()*(b-a);
+
+  function resize(){
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+    drops = [];
+    const count = Math.floor(W / 8);
+    for(let i=0;i<count;i++) drops.push(makeDrop(true));
+  }
+  function makeDrop(initial){
+    return {
+      x: rand(-50, W+50),
+      y: initial ? rand(0, H) : rand(-120, -10),
+      len: rand(14, 34),
+      speed: rand(220, 380),
+      alpha: rand(0.10, 0.35),
+      width: rand(1, 1.6),
+      drift: rand(-16, 16)
+    };
+  }
+  function draw(now){
+    const dt = Math.min((now - lastT)/1000, 0.05);
+    lastT = now;
+    ctx.clearRect(0,0,W,H);
+
+    for(const d of drops){
+      const dx = d.drift * (d.len/400);
+      const dy = d.len;
+      const grad = ctx.createLinearGradient(d.x, d.y, d.x+dx, d.y+dy);
+      grad.addColorStop(0,'rgba(160,190,230,0)');
+      grad.addColorStop(0.5,`rgba(180,210,245,${d.alpha})`);
+      grad.addColorStop(1,`rgba(220,235,255,${d.alpha*0.9})`);
+      ctx.beginPath();
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = d.width;
+      ctx.lineCap = 'round';
+      ctx.moveTo(d.x, d.y);
+      ctx.lineTo(d.x+dx, d.y+dy);
+      ctx.stroke();
+
+      d.y += d.speed*dt;
+      d.x += d.drift*dt;
+
+      if(d.y > H + d.len){
+        if(Math.random() < 0.25){
+          ripples.push({ x: d.x, y: H - rand(0, 30), r: 1, maxR: rand(10, 26), alpha: 0.35 });
+        }
+        Object.assign(d, makeDrop(false));
+      }
+    }
+
+    for(let i = ripples.length - 1; i >= 0; i--){
+      const rp = ripples[i];
+      rp.r += 40*dt;
+      rp.alpha -= 0.9*dt;
+      if(rp.alpha <= 0 || rp.r > rp.maxR){ ripples.splice(i,1); continue; }
+      ctx.beginPath();
+      ctx.ellipse(rp.x, rp.y, rp.r, rp.r*0.32, 0, 0, Math.PI*2);
+      ctx.strokeStyle = `rgba(170,210,255,${rp.alpha})`;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+
+    requestAnimationFrame(draw);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+  requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>
